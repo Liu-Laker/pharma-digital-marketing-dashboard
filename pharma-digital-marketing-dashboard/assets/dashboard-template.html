@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{title}}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --neon-blue: #00d4ff;
+  --neon-purple: #a855f7;
+  --neon-pink: #ec4899;
+  --dark-bg: #0a0a0f;
+  --card-bg: rgba(15, 23, 42, 0.8);
+}
+* { font-family: 'Noto Sans SC', sans-serif; }
+body {
+  background: var(--dark-bg);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  color: #fff;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(118, 75, 162, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 212, 255, 0.05) 0%, transparent 70%);
+  z-index: -2;
+  animation: bgPulse 8s ease-in-out infinite;
+}
+@keyframes bgPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
+.particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; }
+.particle {
+  position: absolute; width: 4px; height: 4px;
+  background: var(--neon-blue); border-radius: 50%; opacity: 0.3;
+  animation: float 20s infinite linear;
+}
+@keyframes float {
+  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.3; } 90% { opacity: 0.3; }
+  100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+}
+.page { display: none; animation: fadeIn 0.5s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.glass-card {
+  background: var(--glass-bg); backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border); border-radius: 16px;
+  transition: all 0.3s ease; position: relative; overflow: hidden;
+}
+.glass-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0, 212, 255, 0.15); border-color: rgba(0, 212, 255, 0.3); }
+.kpi-card { background: linear-gradient(145deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%); border: 1px solid rgba(0, 212, 255, 0.2); }
+.kpi-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.kpi-card:hover::after { opacity: 1; }
+.gradient-text {
+  background: linear-gradient(135deg, var(--neon-blue) 0%, var(--neon-purple) 50%, var(--neon-pink) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.nav-sidebar { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(20px); border-right: 1px solid var(--glass-border); }
+.nav-btn { position: relative; overflow: hidden; transition: all 0.3s ease; border: 1px solid transparent; }
+.nav-btn::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(180deg, var(--neon-blue), var(--neon-purple));
+  transform: scaleY(0); transition: transform 0.3s ease;
+}
+.nav-btn:hover::before, .nav-btn.active::before { transform: scaleY(1); }
+.nav-btn.active { background: rgba(0, 212, 255, 0.1); border-color: rgba(0, 212, 255, 0.3); color: var(--neon-blue); }
+.nav-btn:hover:not(.active) { background: rgba(255, 255, 255, 0.05); }
+.header-glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--glass-border); }
+.data-table { border-collapse: separate; border-spacing: 0 8px; }
+.data-table th { color: rgba(148, 163, 184, 0.8); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.75rem; }
+.data-table tr { background: rgba(30, 41, 59, 0.5); transition: all 0.3s ease; }
+.data-table tr:hover { background: rgba(51, 65, 85, 0.6); transform: scale(1.01); }
+.data-table td { border: none; padding: 12px 16px; }
+.data-table td:first-child { border-radius: 8px 0 0 8px; }
+.data-table td:last-child { border-radius: 0 8px 8px 0; }
+.progress-stage { position: relative; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.progress-stage.completed { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+.progress-stage.active { background: rgba(0, 212, 255, 0.2); color: var(--neon-blue); border: 1px solid rgba(0, 212, 255, 0.3); box-shadow: 0 0 15px rgba(0, 212, 255, 0.3); }
+.progress-stage.pending { background: rgba(100, 116, 139, 0.2); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.3); }
+.chart-box { height: 320px; border-radius: 12px; overflow: hidden; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.5); }
+.btn-glow { position: relative; background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple)); border: none; overflow: hidden; }
+.btn-glow:hover { box-shadow: 0 0 30px rgba(0, 212, 255, 0.5); transform: translateY(-2px); }
+.section-title { position: relative; display: inline-block; }
+.section-title::after { content: ''; position: absolute; bottom: -8px; left: 0; width: 60px; height: 3px; background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple)); border-radius: 2px; }
+.news-card { background: rgba(30, 41, 59, 0.6); border-left: 4px solid var(--neon-blue); transition: all 0.3s ease; }
+.news-card:hover { transform: translateX(5px); box-shadow: 0 10px 30px rgba(0, 212, 255, 0.15); }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+.tag-blue { background: rgba(0, 212, 255, 0.2); color: var(--neon-blue); }
+.tag-green { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+.tag-purple { background: rgba(168, 85, 247, 0.2); color: var(--neon-purple); }
+.tag-orange { background: rgba(249, 115, 22, 0.2); color: #f97316; }
+</style>
+</head>
+<body>
+<div class="particles" id="particles"></div>
+
+
+<header class="header-glass fixed top-0 left-0 right-0 z-50 px-6 py-4">
+  <div class="max-w-full mx-auto flex justify-between items-center">
+    <div class="flex items-center gap-4">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold gradient-text">{{header_title}}</h1>
+        <p class="text-xs text-gray-400 mt-0.5">数据更新时间：{{update_time}}</p>
+      </div>
+    </div>
+    <button onclick="exportData()" class="btn-glow px-6 py-2.5 rounded-xl text-white font-medium text-sm flex items-center gap-2 transition-all">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+      </svg>
+      导出数据
+    </button>
+  </div>
+</header>
+
+<div class="pt-20 flex min-h-screen">
+  <aside class="nav-sidebar w-64 fixed left-0 top-20 bottom-0 overflow-y-auto">
+    <div class="p-4 space-y-2" id="nav-container">
+      <!-- Navigation items will be generated dynamically -->
+    </div>
+  </aside>
+
+  <main class="flex-1 ml-64 p-6" id="main-container">
+    <!-- Page content will be generated dynamically -->
+  </main>
+</div>
+
+<script>
+// Configuration object - customize this to define your dashboard
+const dashboardConfig = {{config_json}};
+
+// Create floating particles
+const particlesContainer = document.getElementById('particles');
+for (let i = 0; i < 30; i++) {
+  const particle = document.createElement('div');
+  particle.className = 'particle';
+  particle.style.left = Math.random() * 100 + '%';
+  particle.style.animationDelay = Math.random() * 20 + 's';
+  particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+  particlesContainer.appendChild(particle);
+}
+
+// Generate navigation
+function generateNav() {
+  const navContainer = document.getElementById('nav-container');
+  dashboardConfig.pages.forEach((page, index) => {
+    const btn = document.createElement('button');
+    btn.className = `nav-btn w-full text-left px-4 py-3.5 rounded-xl flex items-center gap-3 ${index === 0 ? 'active' : 'text-gray-400'}`;
+    btn.id = `btn-${page.id}`;
+    btn.onclick = () => showPage(page.id);
+    btn.innerHTML = `
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${page.icon}"></path>
+      </svg>
+      <span class="font-medium">${page.name}</span>
+    `;
+    navContainer.appendChild(btn);
+  });
+}
+
+// Generate pages
+function generatePages() {
+  const mainContainer = document.getElementById('main-container');
+  dashboardConfig.pages.forEach((page, index) => {
+    const pageDiv = document.createElement('div');
+    pageDiv.id = `page-${page.id}`;
+    pageDiv.className = `page ${index === 0 ? 'active' : ''}`;
+    pageDiv.innerHTML = generatePageContent(page);
+    mainContainer.appendChild(pageDiv);
+  });
+}
+
+// Generate page content based on configuration
+function generatePageContent(page) {
+  let content = `<h2 class="text-2xl font-bold mb-6 section-title">${page.title}</h2>`;
+
+  // Generate KPI cards if defined
+  if (page.kpis && page.kpis.length > 0) {
+    content += `<div class="grid grid-cols-${Math.min(page.kpis.length, 4)} gap-5 mb-6">`;
+    page.kpis.forEach(kpi => {
+      content += `
+        <div class="glass-card kpi-card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-gray-400 text-sm">${kpi.label}</span>
+            <div class="w-8 h-8 rounded-lg bg-${kpi.color}-500/20 flex items-center justify-center">
+              <svg class="w-4 h-4 text-${kpi.color}-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${kpi.icon}"></path>
+              </svg>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-white">${kpi.value}</p>
+          <p class="text-xs text-${kpi.trend > 0 ? 'green' : 'red'}-400 mt-2">${kpi.trend > 0 ? '+' : ''}${kpi.trend}% 较上月</p>
+        </div>
+      `;
+    });
+    content += `</div>`;
+  }
+
+  // Generate charts if defined
+  if (page.charts && page.charts.length > 0) {
+    page.charts.forEach(chart => {
+      content += `
+        <div class="glass-card p-5 mb-5">
+          <div id="chart-${page.id}-${chart.id}" class="chart-box"></div>
+        </div>
+      `;
+    });
+  }
+
+  return content;
+}
+
+function showPage(pageName) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.remove('active');
+    b.classList.add('text-gray-400');
+  });
+  document.getElementById('page-' + pageName).classList.add('active');
+  const btn = document.getElementById('btn-' + pageName);
+  btn.classList.add('active');
+  btn.classList.remove('text-gray-400');
+
+  setTimeout(() => {
+    initCharts(pageName);
+  }, 100);
+}
+
+function initCharts(pageId) {
+  const page = dashboardConfig.pages.find(p => p.id === pageId);
+  if (!page || !page.charts) return;
+
+  page.charts.forEach(chart => {
+    const chartDom = document.getElementById(`chart-${pageId}-${chart.id}`);
+    if (!chartDom) return;
+
+    const myChart = echarts.init(chartDom, 'dark');
+    const option = generateChartOption(chart);
+    myChart.setOption(option);
+  });
+}
+
+function generateChartOption(chart) {
+  const baseOption = {
+    backgroundColor: 'transparent',
+    title: { text: chart.title, left: 'center', textStyle: { color: '#fff' } },
+    textStyle: { color: '#94a3b8' }
+  };
+
+  if (chart.type === 'bar') {
+    return {
+      ...baseOption,
+      xAxis: { type: 'category', data: chart.xAxis, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: { type: 'value', axisLine: { lineStyle: { color: '#334155' } }, splitLine: { lineStyle: { color: '#1e293b' } } },
+      series: [{
+        data: chart.data,
+        type: 'bar',
+        itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: chart.color}, {offset: 1, color: chart.color + '40'}]) }
+      }]
+    };
+  } else if (chart.type === 'pie') {
+    return {
+      ...baseOption,
+      series: [{
+        type: 'pie',
+        radius: ['40%', '70%'],
+        data: chart.data,
+        itemStyle: { borderRadius: 8, borderColor: '#0a0a0f', borderWidth: 2 },
+        label: { color: '#94a3b8' }
+      }]
+    };
+  }
+
+  return baseOption;
+}
+
+function exportData() {
+  const data = {
+    exportTime: new Date().toLocaleString('zh-CN'),
+    pages: dashboardConfig.pages.map(p => ({
+      name: p.name,
+      kpis: p.kpis ? p.kpis.map(k => ({ label: k.label, value: k.value })) : []
+    }))
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'dashboard_data_' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Initialize
+generateNav();
+generatePages();
+window.onload = function() {
+  showPage(dashboardConfig.pages[0].id);
+};
+</script>
+</body>
+</html>
