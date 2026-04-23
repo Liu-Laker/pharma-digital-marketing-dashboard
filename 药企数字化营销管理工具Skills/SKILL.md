@@ -1,5 +1,5 @@
 ---
-name: pharma-digital-marketing-dashboard
+name: 药企数字化营销管理工具Skills
 description: 基于百度健康药企数字化营销管理工具最佳实践，快速创建药企数字化营销管理后台。包含数据看板、药品引进、药品上架、医生运营、患者运营、销售转化等核心模块。使用 Tailwind CSS + ECharts 构建现代化数据可视化界面。当用户需要创建药企数字化营销管理工具、数据可视化仪表板、药品管理后台、医生/患者运营平台时使用此 Skill。
 ---
 
